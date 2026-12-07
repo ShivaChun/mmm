@@ -29,15 +29,19 @@ export function useSiteAnalysis(lots, inputs, params, overrides) {
         const exemptBasement = statutoryParking * 40;
 
         const totalCFA = permittedIndoor + balcony + roofProtrusion;
+        const totalConstructionArea = totalCFA + totalBasementArea;
 
-        const efficiency = toPing(base) > 0 ? toPing(totalCFA + totalBasementArea) / toPing(base) : 0;
+        const efficiency = toPing(base) > 0 ? toPing(totalConstructionArea) / toPing(base) : 0;
 
         const calculatedFloors = maxBuildingArea > 0 ? permittedIndoor / maxBuildingArea : 0;
         const floorsAbove = Math.ceil(calculatedFloors);
-        const estimatedBudget = toPing(totalCFA + totalBasementArea) * params.pricePerPing;
+        const estimatedBudget = toPing(totalConstructionArea) * params.pricePerPing;
         const fh1 = parseFloat(inputs.floorHeight1F) || 0;
         const fhO = parseFloat(inputs.floorHeightOther) || 0;
-        const buildingHeight = fh1 + (fhO * Math.max(0, floorsAbove - 1)) + 9;
+        // 本體建築高度（不含屋突）與 3D 量體一致；屋突依低層(3.5m)/中高層(6m)合理估算
+        const structureHeight = fh1 + (fhO * Math.max(0, floorsAbove - 1));
+        const roofProtrusionHeight = floorsAbove <= 5 ? 3.5 : 6.0;
+        const buildingHeight = structureHeight + roofProtrusionHeight;
         const mainRoad = inputs.roads.find(r => r.type === 'primary') || inputs.roads[0];
         const roadWidth = mainRoad ? parseFloat(mainRoad.width) : 0;
         const frontYard = parseFloat(inputs.frontYardDepth) || 0;
@@ -48,7 +52,7 @@ export function useSiteAnalysis(lots, inputs, params, overrides) {
         const isSuperHighRise = buildingHeight > 100;
         const weiLaoRatio = (0.5 * roadWidth + frontYard) > 0 ? 5 / (0.5 * roadWidth + frontYard) : 0;
 
-        return { base, maxBuildingArea, statutoryFA, exempt15, exemptStair, exemptIndoor, balcony, permittedIndoor, roofProtrusion, basementAreaPerFloor, totalBasementArea, totalCFA, efficiency, statutoryParking, possibleParking, calculatedFloors, floorsAbove, estimatedBudget, buildingHeight, heightRatio, backyardDepthRatio, isHighRise, isSuperHighRise, weiLaoRatio, exemptBasement };
+        return { base, maxBuildingArea, statutoryFA, exempt15, exemptStair, exemptIndoor, balcony, permittedIndoor, roofProtrusion, basementAreaPerFloor, totalBasementArea, totalCFA, totalConstructionArea, efficiency, statutoryParking, possibleParking, calculatedFloors, floorsAbove, estimatedBudget, structureHeight, roofProtrusionHeight, buildingHeight, heightRatio, backyardDepthRatio, isHighRise, isSuperHighRise, weiLaoRatio, exemptBasement };
     }, [inputs, totalBaseArea, params]);
 
     const finalRes = useMemo(() => ({ ...results, ...overrides }), [results, overrides]);
